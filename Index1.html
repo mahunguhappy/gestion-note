@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion des Notes</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    display:flex;
+    background:#f4f6f9;
+}
+
+/* MENU */
+.sidebar{
+    width:250px;
+    height:100vh;
+    background:#1e1e2f;
+    color:white;
+    position:fixed;
+    padding-top:20px;
+}
+
+.sidebar h2{
+    text-align:center;
+    font-size:16px;
+    margin-bottom:20px;
+}
+
+.sidebar a{
+    display:block;
+    padding:15px;
+    color:white;
+    text-decoration:none;
+    cursor:pointer;
+}
+
+.sidebar a:hover{
+    background:#2d2d44;
+}
+
+/* MAIN */
+.main{
+    margin-left:250px;
+    width:100%;
+}
+
+/* TOP */
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:white;
+    padding:15px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.topbar img{
+    width:40px;
+}
+
+/* PAGES */
+.page{
+    display:none;
+    padding:20px;
+}
+
+.active{
+    display:block;
+}
+
+/* CARDS */
+.cards{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:8px;
+    text-align:center;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* TABLE */
+table{
+    width:100%;
+    background:white;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td{
+    padding:10px;
+    border:1px solid #ddd;
+    text-align:center;
+}
+
+th{
+    background:#1e1e2f;
+    color:white;
+}
+
+/* INPUT */
+input{
+    padding:10px;
+    width:250px;
+    margin-top:10px;
+}
+
+button{
+    padding:10px;
+    background:#1e1e2f;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div class="sidebar">
+<h2>GESTION DES NOTES</h2>
+
+<a onclick="show('dashboard')">📊 Tableau de bord</a>
+<a onclick="show('search')">🔍 Rechercher</a>
+<a onclick="show('about')">ℹ À propos</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- TOP BAR -->
+<div class="topbar">
+<h3>Gestion des Notes</h3>
+<img src="https://flagcdn.com/w40/cd.png">
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page active">
+
+<h2>Tableau de bord</h2>
+
+<div class="cards">
+<div class="card">
+<h3>Étudiants</h3>
+<p id="students">0</p>
+</div>
+
+<div class="card">
+<h3>Notes</h3>
+<p id="notes">0</p>
+</div>
+
+<div class="card">
+<h3>Moyenne</h3>
+<p id="avg">0</p>
+</div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Math</th>
+<th>Fr</th>
+<th>Ang</th>
+<th>Moy</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+
+</div>
+
+<!-- SEARCH -->
+<div id="search" class="page">
+
+<h2>Recherche</h2>
+
+<input id="name" placeholder="Nom étudiant">
+<button onclick="search()">Rechercher</button>
+
+<div id="result"></div>
+
+</div>
+
+<!-- ABOUT -->
+<div id="about" class="page">
+
+<h2>À propos</h2>
+<p>
+Cette application permet uniquement de consulter les notes enregistrées dans Google Sheets.
+</p>
+
+</div>
+
+</div>
+
+<script>
+/* ===== NAVIGATION ===== */
+function show(page){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(page).classList.add('active');
+}
+
+/* ===== API GOOGLE SHEETS ===== */
+const API_URL = "MET_TON_LIEN_APPS_SCRIPT_ICI";
+
+/* ===== LOAD DATA ===== */
+let data = [];
+
+async function load(){
+    let res = await fetch(API_URL);
+    data = await res.json();
+
+    let table = document.getElementById("table");
+    table.innerHTML = "";
+
+    let total = 0;
+
+    data.forEach(d=>{
+        let moy = (d.math + d.fr + d.ang)/3;
+        total += moy;
+
+        table.innerHTML += `
+        <tr>
+            <td>${d.nom}</td>
+            <td>${d.math}</td>
+            <td>${d.fr}</td>
+            <td>${d.ang}</td>
+            <td>${moy.toFixed(2)}</td>
+        </tr>`;
+    });
+
+    document.getElementById("students").innerText = data.length;
+    document.getElementById("notes").innerText = data.length * 3;
+    document.getElementById("avg").innerText = (total/data.length).toFixed(2);
+}
+
+/* ===== SEARCH ===== */
+function search(){
+    let name = document.getElementById("name").value.toLowerCase();
+
+    let found = data.filter(d=>d.nom.toLowerCase().includes(name));
+
+    let result = document.getElementById("result");
+    result.innerHTML = "";
+
+    if(found.length==0){
+        result.innerHTML = "Aucun résultat";
+        return;
+    }
+
+    found.forEach(d=>{
+        result.innerHTML += `
+        <div style="background:white;padding:10px;margin-top:10px">
+            <b>${d.nom}</b><br>
+            Math: ${d.math}<br>
+            Fr: ${d.fr}<br>
+            Ang: ${d.ang}
+        </div>`;
+    });
+}
+
+/* ===== START ===== */
+load();
+</script>
+
+</body>
+</html>
